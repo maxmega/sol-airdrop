@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solana Airdrop Launchpad</title>
+  <style>
+    /* 🔥 Animated Gradient Background */
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(270deg, #0f172a, #1e293b, #3b0764);
+      background-size: 600% 600%;
+      animation: gradientMove 20s ease infinite;
+      color: white;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Container card */
+    .container {
+      text-align: center;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      max-width: 420px;
+      width: 90%;
+      backdrop-filter: blur(10px);
+    }
+
+    .logo {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+    }
+
+    p {
+      font-size: 1rem;
+      margin-bottom: 20px;
+      color: #cbd5e1;
+    }
+
+    .timer {
+      font-size: 1rem;
+      margin: 15px 0;
+      font-weight: bold;
+      color: #fbbf24;
+    }
+
+    /* General button style */
+    button {
+      display: block;
+      width: 100%;
+      border: none;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 12px;
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, opacity 0.3s;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      opacity: 0.9;
+    }
+
+    /* 🔗 Connect Wallet button */
+    .connect-btn {
+      background: linear-gradient(90deg, #9333ea, #6d28d9);
+    }
+
+    /* 💰 Claim Airdrop button (special launchpad style) */
+    .claim-btn {
+      background: linear-gradient(90deg, #22c55e, #16a34a);
+      font-size: 1.2rem;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 25px rgba(34,197,94,0.7);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 15px rgba(34,197,94,0.6); }
+      50% { box-shadow: 0 0 35px rgba(34,197,94,1); }
+      100% { box-shadow: 0 0 15px rgba(34,197,94,0.6); }
+    }
+
+    .claim-btn:disabled {
+      background: gray;
+      box-shadow: none;
+      cursor: not-allowed;
+      animation: none;
+    }
+
+    footer {
+      margin-top: 20px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Logo -->
+    <img src="https://upload.wikimedia.org/wikipedia/en/b/b9/Solana_logo.png" alt="Logo" class="logo">
+
+    <h1>🚀 Solana Airdrop</h1>
+    <p>Connect your Phantom wallet and claim free SOL on Devnet.</p>
+
+    <!-- Countdown Timer -->
+    <div class="timer" id="countdown">⏳ Airdrop ends in: 7d 00h 00m 00s</div>
+
+    <!-- Action Buttons -->
+    <button class="connect-btn" onclick="connectWallet()">🔗 Connect Wallet</button>
+    <button class="claim-btn" id="claimBtn" onclick="airdrop()">💰 Claim Airdrop</button>
+
+    <footer>Powered by Solana • Testnet Airdrop</footer>
+  </div>
+
+  <!-- Solana Web3.js library -->
+  <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.js"></script>
+  <script>
+    let provider = null;
+
+    // ✅ Connect Wallet
+    async function connectWallet() {
+      try {
+        provider = window.solana || window.phantom?.solana;
+
+        if (provider && provider.isPhantom) {
+          const resp = await provider.connect({ onlyIfTrusted: false });
+          alert("✅ Wallet connected: " + resp.publicKey.toString());
+        } else {
+          alert("❌ Phantom Wallet not detected.\n👉 On desktop: install Phantom extension.\n👉 On mobile: open this site in Phantom app’s browser.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("⚠️ Connection failed: " + err.message);
+      }
+    }
+
+    // ✅ Claim Airdrop
+    async function airdrop() {
+      try {
+        if (!provider || !provider.publicKey) {
+          alert("Please connect your wallet first.");
+          return;
+        }
+
+        const connection = new solanaWeb3.Connection(solanaWeb3.clusterApiUrl("devnet"), "confirmed");
+        const signature = await connection.requestAirdrop(provider.publicKey, solanaWeb3.LAMPORTS_PER_SOL);
+
+        await connection.confirmTransaction(signature, "confirmed");
+        alert("🎉 Success! 1 SOL airdropped to " + provider.publicKey.toString());
+      } catch (err) {
+        console.error(err);
+        alert("⚠️ Airdrop failed: " + err.message);
+      }
+    }
+
+    // ✅ Countdown Timer (7 days from load)
+    const endDate = new Date().getTime() + (7 * 24 * 60 * 60 * 1000);
+    setInterval(() => {
+      const now = new Date().getTime();
+      const distance = endDate - now;
+
+      if (distance < 0) {
+        document.getElementById("countdown").innerText = "❌ Airdrop Ended";
+        document.getElementById("claimBtn").disabled = true; // disable claim button
+        return;
+      }
+
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+      document.getElementById("countdown").innerText =
+        `⏳ Airdrop ends in: ${days}d ${hours}h ${minutes}m ${seconds}s`;
+    }, 1000);
+  </script>
+</body>
+</html>
